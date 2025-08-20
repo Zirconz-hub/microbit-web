@@ -1,0 +1,118 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>Micro:Bit Accelerometer Web Bluetooth</title>
+  <style>
+    body {
+      font-family: Arial, sans-serif;
+      text-align: center;
+      margin: 40px;
+      background: #f7f7f7;
+    }
+    h1 {
+      color: #333;
+    }
+    /* ปุ่มกลมมุมขวาบน */
+    #connect {
+      position: fixed;
+      top: 15px;
+      right: 15px;
+      width: 60px;
+      height: 60px;
+      border-radius: 50%;
+      border: none;
+      cursor: pointer;
+      background: url('https://i.imgur.com/8fQ3w4B.png') no-repeat center center;
+      background-size: cover;
+      box-shadow: 0 4px 6px rgba(0,0,0,0.2);
+      transition: transform 0.2s ease;
+    }
+    #connect:hover {
+      transform: scale(1.1);
+    }
+    .slider-container {
+      margin: 20px auto;
+      width: 80%;
+    }
+    label {
+      display: block;
+      margin-bottom: 5px;
+      font-weight: bold;
+    }
+    input[type="range"] {
+      width: 100%;
+    }
+    .value {
+      margin-top: 5px;
+      font-size: 14px;
+      color: #555;
+    }
+  </style>
+</head>
+<body>
+  <h1>Micro:Bit Accelerometer</h1>
+  
+  <div class="slider-container">
+    <label for="xRange">X Rotation</label>
+    <input type="range" id="xRange" min="-1024" max="1024" value="0" disabled>
+    <div class="value" id="xValue">0</div>
+  </div>
+
+  <div class="slider-container">
+    <label for="yRange">Y Rotation</label>
+    <input type="range" id="yRange" min="-1024" max="1024" value="0" disabled>
+    <div class="value" id="yValue">0</div>
+  </div>
+
+  <button id="connect"></button>
+
+  <script>
+    const connectButton = document.getElementById('connect');
+    const xRange = document.getElementById('xRange');
+    const yRange = document.getElementById('yRange');
+    const xValue = document.getElementById('xValue');
+    const yValue = document.getElementById('yValue');
+
+    // UUIDs for micro:bit accelerometer service & characteristic
+    const ACCEL_SERVICE = 'e95d0753-251d-470a-a062-fa1922dfa9a8';
+    const ACCEL_DATA    = 'e95dca4b-251d-470a-a062-fa1922dfa9a8';
+
+    let characteristic;
+
+    connectButton.addEventListener('click', async () => {
+      try {
+        const device = await navigator.bluetooth.requestDevice({
+          filters: [{ namePrefix: "BBC micro:bit" }],
+          optionalServices: [ACCEL_SERVICE]
+        });
+
+        const server = await device.gatt.connect();
+        const service = await server.getPrimaryService(ACCEL_SERVICE);
+        characteristic = await service.getCharacteristic(ACCEL_DATA);
+
+        await characteristic.startNotifications();
+        characteristic.addEventListener('characteristicvaluechanged', handleAccelData);
+
+        xRange.disabled = false;
+        yRange.disabled = false;
+        alert("เชื่อมต่อ micro:bit สำเร็จ! กด micro:bit แล้วดูค่า X/Y บนเว็บได้เลย");
+      } catch (error) {
+        console.error('Connection failed', error);
+        alert("Connection failed: " + error);
+      }
+    });
+
+    function handleAccelData(event) {
+      const data = event.target.value;
+      const x = data.getInt16(0, true);
+      const y = data.getInt16(2, true);
+
+      xRange.value = x;
+      yRange.value = y;
+      xValue.textContent = x;
+      yValue.textContent = y;
+    }
+  </script>
+</body>
+</html>
